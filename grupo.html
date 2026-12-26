@@ -1,66 +1,134 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#090d16">
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Rádio PTT">
+  <meta name="apple-mobile-web-app-title" content="Fenix PTT">
   <link rel="apple-touch-icon" href="https://i.ibb.co/YGRwTYB/180.png">
 
   <meta http-equiv="Content-Security-Policy" content="
-    default-src 'self' https://radio2-yocz.onrender.com https://unpkg.com https://cdn.jsdelivr.net https://cdn.socket.io;
-    connect-src 'self' https://radio2-yocz.onrender.com wss://radio2-yocz.onrender.com;
+    default-src 'self' http: https: ws: wss: https://unpkg.com https://cdn.jsdelivr.net https://cdn.socket.io 'unsafe-inline' 'unsafe-eval';
+    connect-src 'self' http: https: ws: wss:;
     script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net https://cdn.socket.io;
     style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
     media-src 'self' blob:;
   ">
 
-  <title>Radio PTT Profissional</title>
+  <title>Fenix PTT Pro - Rádio Profissional</title>
   
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 
-<body class="bg-slate-900 text-white min-h-screen flex flex-col select-none antialiased">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-blue-500 selection:text-white">
 
-  <div class="w-full max-w-md mx-auto px-4 py-6 flex-1 flex flex-col pb-36">
-    <h2 class="text-2xl font-extrabold text-center tracking-tight mb-4 flex items-center justify-center gap-2">
-      <span class="text-blue-500">📡</span> Fenix PTT (Grupo)
-    </h2>
-    
-    <div id="status" class="text-center text-xs font-semibold text-slate-400 bg-slate-800/80 backdrop-blur-sm border border-slate-700/50 py-2.5 px-4 rounded-xl mb-5 shadow-sm">
-      Conectando ao servidor...
-    </div>
-
-    <div class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 flex-1 flex flex-col overflow-hidden shadow-xl">
-      <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 px-1">
-        Membros na Escuta:
+  <!-- Top Bar / Navbar -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-900/50 backdrop-blur-xl sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20 text-xl font-bold">
+          📡
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
+            Fenix PTT Pro
+          </h1>
+          <p id="status" class="text-xs font-medium text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            Conectando ao servidor...
+          </p>
+        </div>
       </div>
-      
-      <ul id="users" class="flex-1 overflow-y-auto space-y-2 max-h-[40vh] pr-1">
-        <li class="text-center text-slate-500 italic py-6 bg-slate-800/50 rounded-xl border border-slate-700/30">
-          Aguardando conexão...
-        </li>
-      </ul>
-    </div>
-  </div>
 
-  <div class="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-slate-950 via-slate-900/90 to-transparent flex justify-center backdrop-blur-xs">
-    <button id="talk" class="w-48 h-48 rounded-full border-8 border-slate-800 bg-blue-600 hover:bg-blue-500 text-white font-black text-lg tracking-wider cursor-pointer shadow-2xl transition-all duration-200 active:scale-95 flex flex-col items-center justify-center gap-1 uppercase select-none">
-      <span>Falar no</span>
-      <span class="text-sm opacity-80">Grupo</span>
+      <!-- User Profile Badge & Edit -->
+      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 rounded-full py-1.5 px-3.5 shadow-inner">
+        <span class="text-xs text-slate-400">Usuário:</span>
+        <span id="userNameDisplay" class="text-xs font-bold text-blue-400 truncate max-w-[100px] sm:max-w-[140px]">...</span>
+        <button id="btnChangeName" class="text-xs text-slate-400 hover:text-white transition-colors cursor-pointer ml-1" title="Alterar Nome">
+          ✏️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="flex-1 max-w-4xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 pb-40 md:pb-12">
+
+    <!-- Left Column: Members / Escuta -->
+    <section class="md:col-span-5 flex flex-col gap-4">
+      <div class="bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-4 flex flex-col h-[360px] md:h-[calc(100vh-14rem)] shadow-2xl relative overflow-hidden">
+
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+            <span>👥</span> Membros na Escuta
+          </h3>
+          <span id="memberCountBadge" class="text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-full">
+            0 online
+          </span>
+        </div>
+
+        <!-- Users List -->
+        <ul id="users" class="flex-1 overflow-y-auto space-y-2.5 pr-1 custom-scrollbar">
+          <li class="text-center text-slate-500 italic py-10 bg-slate-950/40 rounded-xl border border-slate-800/50">
+            Aguardando outros membros...
+          </li>
+        </ul>
+
+        <!-- Audio element container -->
+        <div id="audioContainer" class="hidden"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: PTT Control Center -->
+    <section class="md:col-span-7 flex flex-col items-center justify-center">
+      <div class="w-full bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-6 md:p-10 flex flex-col items-center justify-center shadow-2xl relative min-h-[360px] md:min-h-[480px]">
+
+        <!-- Status indicator banner inside control panel -->
+        <div id="controlStatus" class="absolute top-6 text-center text-xs font-semibold text-slate-400 bg-slate-950/60 px-4 py-1.5 rounded-full border border-slate-800">
+          Pronto para transmitir
+        </div>
+
+        <!-- Giant PTT Button -->
+        <div class="relative flex items-center justify-center my-8">
+          <!-- Pulse rings when active -->
+          <div id="pulseRing1" class="absolute w-56 h-56 rounded-full bg-blue-500/20 animate-ping opacity-0 pointer-events-none"></div>
+          <div id="pulseRing2" class="absolute w-64 h-64 rounded-full bg-blue-500/10 animate-pulse opacity-0 pointer-events-none"></div>
+
+          <button id="talk" class="w-48 h-48 md:w-56 md:h-56 rounded-full border-[10px] border-slate-800 bg-gradient-to-b from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 text-white font-black text-xl tracking-wider cursor-pointer shadow-2xl shadow-blue-600/40 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center gap-1.5 uppercase select-none z-10 group">
+            <span class="text-2xl group-hover:scale-110 transition-transform">🎙️</span>
+            <span>Pressione</span>
+            <span class="text-xs font-medium text-blue-100/80 tracking-widest bg-blue-900/40 px-3 py-1 rounded-full border border-blue-400/20">PTT</span>
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-400 text-center max-w-xs mt-2">
+          Pressione e segure (ou toque) para falar com todo o grupo em tempo real.
+        </p>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Fixed Bottom Action for Quick PTT -->
+  <div class="md:hidden fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent flex justify-center backdrop-blur-md z-40 border-t border-slate-800/40">
+    <button id="talkMobile" class="w-full max-w-sm py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-base tracking-wider shadow-xl shadow-blue-600/30 flex items-center justify-center gap-3 uppercase select-none active:scale-98 transition-all">
+      <span class="text-xl">🎙️</span>
+      <span>Segurar para Falar (PTT)</span>
     </button>
   </div>
 
+  <!-- Scripts -->
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 
   <script>
-  // Registro do Service Worker para o PWA
+  // PWA Service Worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js')
@@ -69,12 +137,22 @@
     });
   }
 
-  const BACKEND_URL = "https://radio2-yocz.onrender.com";
+  const hostname = window.location.hostname || "localhost";
+  const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname.startsWith("192.168.") || hostname === "10.0.2.2";
+  const BACKEND_URL = isLocal ? window.location.origin : "https://radio2-yocz.onrender.com";
+  const peerHost = isLocal ? hostname : "radio2-yocz.onrender.com";
+  const peerPort = isLocal ? (window.location.port ? parseInt(window.location.port) : (window.location.protocol === 'https:' ? 443 : 80)) : 443;
+  const peerSecure = isLocal ? (window.location.protocol === 'https:') : true;
+
+  console.log("Configuração PTT Conectada a:", { BACKEND_URL, peerHost, peerPort, peerSecure });
 
   const socket = io(BACKEND_URL, {
     transports: ["polling", "websocket"],
     timeout: 20000,
-    forceNew: true
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 5000
   });
 
   let myPeer;
@@ -85,19 +163,50 @@
   let isBusy = false;
 
   const statusEl = document.getElementById('status');
+  const userNameDisplay = document.getElementById('userNameDisplay');
   const usersEl = document.getElementById('users');
+  const memberCountBadge = document.getElementById('memberCountBadge');
   const talkBtn = document.getElementById('talk');
+  const talkMobileBtn = document.getElementById('talkMobile');
+  const controlStatus = document.getElementById('controlStatus');
+  const pulseRing1 = document.getElementById('pulseRing1');
+  const pulseRing2 = document.getElementById('pulseRing2');
+  const audioContainer = document.getElementById('audioContainer');
 
-  const name = prompt("Seu nome:") || "Usuário-" + Math.floor(1000 + Math.random() * 9000);
+  // Username management with localStorage persistence
+  function getOrPromptUsername() {
+    let savedName = localStorage.getItem('ptt_username');
+    if (!savedName) {
+      savedName = prompt("Digite seu nome para o Rádio PTT:") || "Usuário-" + Math.floor(1000 + Math.random() * 9000);
+      localStorage.setItem('ptt_username', savedName);
+    }
+    return savedName;
+  }
+
+  let name = getOrPromptUsername();
+  userNameDisplay.innerText = name;
+
+  document.getElementById('btnChangeName').addEventListener('click', () => {
+    const newName = prompt("Alterar seu nome:", name);
+    if (newName && newName.trim() !== "") {
+      name = newName.trim();
+      localStorage.setItem('ptt_username', name);
+      userNameDisplay.innerText = name;
+      emitRegistration();
+    }
+  });
 
   const audioContext = new (window.AudioContext || window.webkitAudioContext)();
   function playBeep(freq, duration) {
     try {
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
       const osc = audioContext.createOscillator();
       const gain = audioContext.createGain();
       osc.type = "sine";
       osc.frequency.value = freq;
-      gain.gain.value = 0.1;
+      gain.gain.value = 0.15;
       osc.connect(gain);
       gain.connect(audioContext.destination);
       osc.start();
@@ -105,56 +214,88 @@
     } catch (e) { console.error(e); }
   }
 
-  socket.on('connect', () => {
-    console.log("🟢 Socket.io conectado!");
-    statusEl.innerText = `Online como: ${name}`;
-    if (myPeer && myPeer.id) {
-      socket.emit('register', { peerId: myPeer.id, name });
+  function emitRegistration() {
+    const pId = (myPeer && myPeer.id) ? myPeer.id : socket.id;
+    if (socket.connected && pId) {
+      console.log("📡 Emitindo registro:", { peerId: pId, name });
+      socket.emit('register', { peerId: pId, name });
     }
+  }
+
+  socket.on('connect', () => {
+    console.log("🟢 Socket.io conectado! Socket ID:", socket.id);
+    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Conectado ao servidor`;
+    emitRegistration();
   });
 
   socket.on('connect_error', () => {
-    statusEl.innerText = "Erro ao conectar no servidor. Reconectando...";
+    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span> Reconectando ao servidor...`;
   });
 
-  navigator.mediaDevices.getUserMedia({ audio: true })
-  .then(stream => {
-    myStream = stream;
-    myStream.getAudioTracks()[0].enabled = false;
-
+  // PeerJS Initialization
+  try {
     myPeer = new Peer(undefined, {
-      host: "radio2-yocz.onrender.com",
-      port: 443,
+      host: peerHost,
+      port: peerPort,
       path: "/peerjs",
-      secure: true,
+      secure: peerSecure,
       config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] }
     });
 
     myPeer.on('open', (id) => {
       console.log("🟢 PeerJS pronto com ID:", id);
-      if (socket.connected) {
-        statusEl.innerText = `Online como: ${name}`;
-        socket.emit('register', { peerId: id, name });
-      }
+      emitRegistration();
     });
 
     myPeer.on('call', (call) => {
-      call.answer(myStream);
+      console.log("📞 Recebendo chamada de áudio...");
+      call.answer(myStream || null);
       call.on('stream', (remoteStream) => {
         playAudio(remoteStream);
       });
     });
 
-  }).catch(err => {
-    statusEl.innerText = "Erro: Microfone bloqueado.";
-  });
+    myPeer.on('error', (err) => {
+      console.error("🔴 Erro no PeerJS:", err);
+    });
+
+    myPeer.on('disconnected', () => {
+      console.log("⚠️ PeerJS desconectado. Tentando reconectar...");
+      statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Reconectando áudio...`;
+      try {
+        myPeer.reconnect();
+      } catch (e) {
+        console.error("Erro ao reconectar PeerJS:", e);
+      }
+    });
+  } catch (err) {
+    console.error("🔴 Erro ao inicializar PeerJS:", err);
+  }
+
+  // Microphone capture
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(stream => {
+        myStream = stream;
+        myStream.getAudioTracks()[0].enabled = false;
+        console.log("🟢 Microfone autorizado e pronto.");
+      })
+      .catch(err => {
+        console.warn("⚠️ Microfone não autorizado ou indisponível:", err);
+        alert("Atenção: O acesso ao microfone é necessário para falar no PTT.");
+      });
+  }
 
   socket.on('presence', (users) => {
+    console.log("👥 Lista de presença recebida:", users);
     usersEl.innerHTML = '';
-    onlineUsers = users.filter(u => (u.peerId || u.id) !== myPeer?.id);
+    const myId = (myPeer && myPeer.id) ? myPeer.id : socket.id;
+    onlineUsers = users.filter(u => (u.peerId || u.id) !== myId);
+
+    memberCountBadge.innerText = `${onlineUsers.length + 1} online`;
 
     if (onlineUsers.length === 0) {
-      usersEl.innerHTML = '<li class="text-center text-slate-500 italic py-6 bg-slate-800/50 rounded-xl border border-slate-700/30">Nenhum outro membro online.</li>';
+      usersEl.innerHTML = '<li class="text-center text-slate-500 italic py-10 bg-slate-950/40 rounded-xl border border-slate-800/50">Nenhum outro membro online.</li>';
       return;
     }
 
@@ -163,11 +304,23 @@
       li.id = `user-${user.peerId || user.id}`;
       
       if (user.isTalking) {
-        li.className = "flex items-center justify-between p-4 bg-red-950/60 border border-red-500/50 rounded-xl text-red-200 animate-pulse font-medium shadow-lg shadow-red-500/10";
-        li.innerHTML = `<span>🎤 <b>${user.name}</b></span> <small class="text-xs font-bold tracking-widest text-red-400 bg-red-900/50 px-2 py-0.5 rounded">TRANSMITINDO</small>`;
+        li.className = "flex items-center justify-between p-3.5 bg-red-950/60 border border-red-500/50 rounded-xl text-red-200 animate-pulse font-medium shadow-lg shadow-red-500/10";
+        li.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+            <span class="font-bold">${user.name}</span>
+          </div>
+          <span class="text-[10px] font-bold tracking-widest text-red-400 bg-red-900/60 px-2.5 py-1 rounded-full uppercase">Falando</span>
+        `;
       } else {
-        li.className = "flex items-center justify-between p-4 bg-slate-800 border border-slate-700/60 rounded-xl text-slate-200 font-medium";
-        li.innerHTML = `<span>🟢 ${user.name || "Sem Nome"}</span>`;
+        li.className = "flex items-center justify-between p-3.5 bg-slate-950/50 border border-slate-800/80 rounded-xl text-slate-300 font-medium hover:bg-slate-900/60 transition-colors";
+        li.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span>${user.name || "Sem Nome"}</span>
+          </div>
+          <span class="text-xs text-slate-500">Na escuta</span>
+        `;
       }
       
       usersEl.appendChild(li);
@@ -175,14 +328,34 @@
   });
 
   socket.on('user_talking', (data) => {
-    if (data.peerId !== myPeer?.id) {
+    const myId = (myPeer && myPeer.id) ? myPeer.id : socket.id;
+    if (data.peerId !== myId) {
       isBusy = data.isTalking;
       if (isBusy) {
-        talkBtn.className = "w-48 h-48 rounded-full border-8 border-slate-800 bg-slate-700 text-slate-400 font-bold text-base tracking-wider cursor-not-allowed shadow-inner flex flex-col items-center justify-center gap-1 uppercase select-none opacity-60 pointer-events-none";
-        talkBtn.innerHTML = `<span>${data.name}</span><span class="text-sm font-black text-red-400">Falando...</span>`;
+        controlStatus.innerText = `${data.name} está falando...`;
+        controlStatus.className = "absolute top-6 text-center text-xs font-bold text-red-400 bg-red-950/80 px-4 py-1.5 rounded-full border border-red-500/30 animate-pulse";
+
+        // Disable talk buttons
+        [talkBtn, talkMobileBtn].forEach(btn => {
+          if (!btn) return;
+          btn.className = btn === talkBtn
+            ? "w-48 h-48 md:w-56 md:h-56 rounded-full border-[10px] border-slate-800 bg-slate-800 text-slate-500 font-bold text-base tracking-wider cursor-not-allowed shadow-inner flex flex-col items-center justify-center gap-1.5 uppercase select-none opacity-60 pointer-events-none"
+            : "w-full max-w-sm py-4 rounded-2xl bg-slate-800 text-slate-500 font-extrabold text-base tracking-wider cursor-not-allowed opacity-60 pointer-events-none flex items-center justify-center gap-3 uppercase select-none";
+          btn.innerHTML = `<span class="text-xl">🔒</span><span>Canal Ocupado</span>`;
+        });
       } else {
-        talkBtn.className = "w-48 h-48 rounded-full border-8 border-slate-800 bg-blue-600 hover:bg-blue-500 text-white font-black text-lg tracking-wider cursor-pointer shadow-2xl transition-all duration-200 active:scale-95 flex flex-col items-center justify-center gap-1 uppercase select-none";
-        talkBtn.innerHTML = `<span>Falar no</span><span class="text-sm opacity-80">Grupo</span>`;
+        controlStatus.innerText = "Pronto para transmitir";
+        controlStatus.className = "absolute top-6 text-center text-xs font-semibold text-slate-400 bg-slate-950/60 px-4 py-1.5 rounded-full border border-slate-800";
+
+        // Enable talk buttons
+        if (talkBtn) {
+          talkBtn.className = "w-48 h-48 md:w-56 md:h-56 rounded-full border-[10px] border-slate-800 bg-gradient-to-b from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 text-white font-black text-xl tracking-wider cursor-pointer shadow-2xl shadow-blue-600/40 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center gap-1.5 uppercase select-none z-10 group";
+          talkBtn.innerHTML = `<span class="text-2xl group-hover:scale-110 transition-transform">🎙️</span><span>Pressione</span><span class="text-xs font-medium text-blue-100/80 tracking-widest bg-blue-900/40 px-3 py-1 rounded-full border border-blue-400/20">PTT</span>`;
+        }
+        if (talkMobileBtn) {
+          talkMobileBtn.className = "w-full max-w-sm py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-base tracking-wider shadow-xl shadow-blue-600/30 flex items-center justify-center gap-3 uppercase select-none active:scale-98 transition-all";
+          talkMobileBtn.innerHTML = `<span class="text-xl">🎙️</span><span>Segurar para Falar (PTT)</span>`;
+        }
       }
     }
   });
@@ -208,6 +381,9 @@
     const audio = document.createElement('audio');
     audio.id = stream.id;
     audio.srcObject = stream;
+    audio.autoplay = true;
+    audio.playsInline = true;
+    audioContainer.appendChild(audio);
     audio.play().catch(e => console.error("Erro no áudio:", e));
   }
 
@@ -224,8 +400,20 @@
     broadcastToGroup();
     socket.emit('talking_state', { isTalking: true, name });
 
-    talkBtn.className = "w-48 h-48 rounded-full border-8 border-emerald-900 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base tracking-wider cursor-pointer shadow-2xl transition-all duration-200 active:scale-95 flex flex-col items-center justify-center gap-1 uppercase select-none animate-pulse";
-    talkBtn.innerHTML = `<span>Transmitindo</span><span class="text-xs font-bold text-emerald-100 bg-emerald-700/60 px-2 py-0.5 rounded mt-1">Ao Vivo</span>`;
+    controlStatus.innerText = "Transmitindo ao vivo...";
+    controlStatus.className = "absolute top-6 text-center text-xs font-bold text-emerald-300 bg-emerald-950/80 px-4 py-1.5 rounded-full border border-emerald-500/40 animate-pulse";
+
+    pulseRing1.classList.remove('opacity-0');
+    pulseRing2.classList.remove('opacity-0');
+
+    if (talkBtn) {
+      talkBtn.className = "w-48 h-48 md:w-56 md:h-56 rounded-full border-[10px] border-emerald-950 bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 text-white font-black text-xl tracking-wider cursor-pointer shadow-2xl shadow-emerald-600/50 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center gap-1.5 uppercase select-none z-10 animate-pulse";
+      talkBtn.innerHTML = `<span class="text-3xl">🔴</span><span>Transmitindo</span><span class="text-xs font-bold text-emerald-100 bg-emerald-800/80 px-3 py-1 rounded-full border border-emerald-400/30">AO VIVO</span>`;
+    }
+    if (talkMobileBtn) {
+      talkMobileBtn.className = "w-full max-w-sm py-4 rounded-2xl bg-emerald-600 text-white font-extrabold text-base tracking-wider shadow-xl shadow-emerald-600/40 flex items-center justify-center gap-3 uppercase select-none animate-pulse";
+      talkMobileBtn.innerHTML = `<span class="text-xl">🔴</span><span>Transmitindo (Toque para Parar)</span>`;
+    }
   }
 
   function stopTalking() {
@@ -243,20 +431,42 @@
 
     socket.emit('talking_state', { isTalking: false, name });
 
-    talkBtn.className = "w-48 h-48 rounded-full border-8 border-slate-800 bg-blue-600 hover:bg-blue-500 text-white font-black text-lg tracking-wider cursor-pointer shadow-2xl transition-all duration-200 active:scale-95 flex flex-col items-center justify-center gap-1 uppercase select-none";
-    talkBtn.innerHTML = `<span>Falar no</span><span class="text-sm opacity-80">Grupo</span>`;
+    controlStatus.innerText = "Pronto para transmitir";
+    controlStatus.className = "absolute top-6 text-center text-xs font-semibold text-slate-400 bg-slate-950/60 px-4 py-1.5 rounded-full border border-slate-800";
+
+    pulseRing1.classList.add('opacity-0');
+    pulseRing2.classList.add('opacity-0');
+
+    if (talkBtn) {
+      talkBtn.className = "w-48 h-48 md:w-56 md:h-56 rounded-full border-[10px] border-slate-800 bg-gradient-to-b from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 text-white font-black text-xl tracking-wider cursor-pointer shadow-2xl shadow-blue-600/40 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center gap-1.5 uppercase select-none z-10 group";
+      talkBtn.innerHTML = `<span class="text-2xl group-hover:scale-110 transition-transform">🎙️</span><span>Toque</span><span class="text-xs font-medium text-blue-100/80 tracking-widest bg-blue-900/40 px-3 py-1 rounded-full border border-blue-400/20">PARA FALAR</span>`;
+    }
+    if (talkMobileBtn) {
+      talkMobileBtn.className = "w-full max-w-sm py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-base tracking-wider shadow-xl shadow-blue-600/30 flex items-center justify-center gap-3 uppercase select-none active:scale-98 transition-all";
+      talkMobileBtn.innerHTML = `<span class="text-xl">🎙️</span><span>Toque para Falar (PTT)</span>`;
+    }
   }
 
-  talkBtn.addEventListener('click', (e) => {
-    e.preventDefault();
+  // Event Listeners for Toggle Mode (Click / Tap)
+  function toggleTalking() {
     if (isTalking) {
       stopTalking();
     } else {
       startTalking();
     }
-  });
+  }
+  window.toggleTalking = toggleTalking;
 
-  talkBtn.addEventListener('contextmenu', e => e.preventDefault());
+  [talkBtn, talkMobileBtn].forEach(btn => {
+    if (!btn) return;
+
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      toggleTalking();
+    });
+
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
   </script>
 </body>
 </html>

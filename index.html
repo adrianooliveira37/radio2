@@ -74,7 +74,10 @@
   const socket = io(BACKEND_URL, {
     transports: ["polling", "websocket"],
     timeout: 20000,
-    forceNew: true
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 5000
   });
 
   let myPeer;
@@ -88,7 +91,12 @@
   const usersEl = document.getElementById('users');
   const talkBtn = document.getElementById('talk');
 
-  const name = prompt("Seu nome:") || "Usuário-" + Math.floor(1000 + Math.random() * 9000);
+  let savedName = localStorage.getItem('ptt_username');
+  if (!savedName) {
+    savedName = prompt("Seu nome:") || "Usuário-" + Math.floor(1000 + Math.random() * 9000);
+    localStorage.setItem('ptt_username', savedName);
+  }
+  const name = savedName;
 
   const audioContext = new (window.AudioContext || window.webkitAudioContext)();
   function playBeep(freq, duration) {

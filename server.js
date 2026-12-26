@@ -1,11 +1,19 @@
 const express = require('express');
 const http = require('http');
 const path = require('path');
+const cors = require('cors');
 const { ExpressPeerServer } = require('peer');
 const socketIO = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
+
+// Habilita CORS para todas as requisições HTTP (Express)
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 
 // Configuração do CORS para Socket.io
 const io = socketIO(server, {
@@ -15,13 +23,13 @@ const io = socketIO(server, {
   }
 });
 
-// Configuração do servidor PeerJS integrado
+// Configuração do servidor PeerJS integrado montado estritamente no caminho /peerjs
 const peerServer = ExpressPeerServer(server, {
   debug: true,
-  path: '/peerjs'
+  path: '/'
 });
 
-app.use(peerServer);
+app.use('/peerjs', peerServer);
 
 // Configura o Express para entregar arquivos estáticos da pasta raiz
 app.use(express.static(path.join(__dirname)));
@@ -31,7 +39,7 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// Rota para o grupo.html (Caso você use esse nome de arquivo)
+// Rota para o grupo.html
 app.get('/grupo.html', (req, res) => {
   res.sendFile(path.join(__dirname, 'grupo.html'));
 });
@@ -42,14 +50,22 @@ let users = {};
 io.on('connection', (socket) => {
   console.log('🟢 Novo cliente Socket.io:', socket.id);
 
-  // 1. Registro do usuário
+  // Registro inicial instantâneo no momento da conexão
+  users[socket.id] = {
+    peerId: socket.id,
+    name: 'Usuário Conectando...',
+    isTalking: false
+  };
+  broadcastPresence();
+
+  // 1. Registro do usuário com nome e peerId definitivos
   socket.on('register', (data) => {
     users[socket.id] = {
-      peerId: data.peerId,
-      name: data.name,
+      peerId: data.peerId || socket.id,
+      name: data.name || 'Usuário',
       isTalking: false
     };
-    console.log(`👤 Usuário registrado: ${data.name} (${data.peerId})`);
+    console.log(`👤 Usuário registrado: ${users[socket.id].name} (${users[socket.id].peerId})`);
     broadcastPresence();
   });
 
@@ -95,6 +111,8 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`🚀 Servidor da Rádio rodando na porta ${PORT}`);
+const HOST = '0.0.0.0';
+
+server.listen(PORT, HOST, () => {
+  console.log(`🚀 Servidor da Rádio rodando na porta ${PORT} no IP ${HOST}`);
 });
