@@ -4,6 +4,8 @@ const path = require('path');
 const cors = require('cors');
 const { ExpressPeerServer } = require('peer');
 const socketIO = require('socket.io');
+const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
 
 const app = express();
 const server = http.createServer(app);
@@ -33,6 +35,67 @@ app.use('/peerjs', peerServer);
 
 // Configura o Express para entregar arquivos estáticos da pasta raiz
 app.use(express.static(path.join(__dirname)));
+
+// Configuração do Swagger UI
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'Fenix PTT Pro API',
+      version: '1.0.0',
+      description: 'Documentação da API REST e WebSockets do servidor Fenix PTT',
+    },
+    servers: [
+      {
+        url: 'https://radio2-yocz.onrender.com',
+        description: 'Servidor de Produção (Render)'
+      },
+      {
+        url: 'http://localhost:3000',
+        description: 'Servidor Local'
+      }
+    ],
+  },
+  apis: ['./server.js'],
+};
+
+const swaggerDocs = swaggerJsdoc(swaggerOptions);
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+
+/**
+ * @swagger
+ * /api/status:
+ *   get:
+ *     summary: Retorna o status atual do servidor e contagem de usuários
+ *     responses:
+ *       200:
+ *         description: Status do servidor retornado com sucesso
+ */
+app.get('/api/status', (req, res) => {
+  res.json({
+    status: 'online',
+    uptime: process.uptime(),
+    activeUsersCount: Object.keys(users).length,
+    timestamp: new Date().toISOString()
+  });
+});
+
+/**
+ * @swagger
+ * /api/users:
+ *   get:
+ *     summary: Retorna a lista de usuários conectados na escuta
+ *     responses:
+ *       200:
+ *         description: Lista de usuários online
+ */
+app.get('/api/users', (req, res) => {
+  const userList = Object.values(users);
+  res.json({
+    count: userList.length,
+    users: userList
+  });
+});
 
 // Rota principal: Entrega o index.html
 app.get('/', (req, res) => {
@@ -84,6 +147,11 @@ io.on('connection', (socket) => {
 
       broadcastPresence();
     }
+  });
+
+  // Relay de áudio PCM via Socket.io
+  socket.on('audio_chunk', (data) => {
+    socket.broadcast.emit('audio_chunk', data);
   });
 
   // 3. Desconexão
